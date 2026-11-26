@@ -1,0 +1,7 @@
+# Configurare locală BD
+**/db.properties
+db.properties
+
+# Fișiere compilate Maven
+/app/asigurari-swing/target/
+target/
