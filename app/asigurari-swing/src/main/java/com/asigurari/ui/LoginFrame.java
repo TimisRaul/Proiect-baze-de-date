@@ -20,7 +20,6 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.sql.SQLException;
 import java.util.Optional;
 
@@ -124,7 +123,8 @@ public class LoginFrame extends JFrame {
 
     private void incearcaLogin() {
         String user = txtUsername.getText().trim();
-        String pass = new String(txtParola.getPassword());
+        char[] passChars = txtParola.getPassword();
+        String pass = new String(passChars);
 
         if (user.isEmpty() || pass.isEmpty()) {
             JOptionPane.showMessageDialog(
@@ -138,6 +138,8 @@ public class LoginFrame extends JFrame {
 
         try {
             Optional<Utilizator> opt = utilizatorDao.autentifica(user, pass);
+            txtParola.setText("");
+
             if (opt.isEmpty()) {
                 JOptionPane.showMessageDialog(
                         this,
@@ -148,19 +150,20 @@ public class LoginFrame extends JFrame {
                 return;
             }
 
-            deschideFereastraPentruRol(opt.get());
-            dispose();
+            if (deschideFereastraPentruRol(opt.get())) {
+                dispose();
+            }
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Eroare la conectarea cu baza de date: " + ex.getMessage(),
+                    "Eroare la conectarea la baza de date: " + ex.getMessage(),
                     "Eroare bază de date",
                     JOptionPane.ERROR_MESSAGE
             );
         }
     }
 
-    private void deschideFereastraPentruRol(Utilizator u) {
+    private boolean deschideFereastraPentruRol(Utilizator u) {
         String rol = u.getRol() == null ? "" : u.getRol().trim().toUpperCase();
 
         JFrame fereastra;
@@ -171,9 +174,10 @@ public class LoginFrame extends JFrame {
             case "EXPERT" -> fereastra = new ExpertFrame(u);
             default -> {
                 JOptionPane.showMessageDialog(this, "Rol necunoscut: " + u.getRol());
-                return;
+                return false;
             }
         }
         fereastra.setVisible(true);
+        return true;
     }
 }

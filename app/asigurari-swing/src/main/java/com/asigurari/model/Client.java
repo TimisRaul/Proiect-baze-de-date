@@ -1,53 +1,76 @@
 package com.asigurari.model;
 
-import java.time.LocalDate;
-
 public class Client {
+
     private int idClient;
     private String nume;
-    private String prenume;
-    private String cnpOrCui;
+    private String prenumeFirma;
+    private String cnpCui;
+    private String adresa;
     private String telefon;
     private String email;
-    private LocalDate dataInregistrare;
 
-    public Client() {
+    public int getIdClient() {
+        return idClient;
     }
 
-    public Client(int idClient, String nume, String prenume, String cnpOrCui,
-                  String telefon, String email, LocalDate dataInregistrare) {
+    public void setIdClient(int idClient) {
         this.idClient = idClient;
+    }
+
+    public String getNume() {
+        return nume;
+    }
+
+    public void setNume(String nume) {
         this.nume = nume;
-        this.prenume = prenume;
-        this.cnpOrCui = cnpOrCui;
+    }
+
+    public String getPrenumeFirma() {
+        return prenumeFirma;
+    }
+
+    public void setPrenumeFirma(String prenumeFirma) {
+        this.prenumeFirma = prenumeFirma;
+    }
+
+    public String getCnpCui() {
+        return cnpCui;
+    }
+
+    public void setCnpCui(String cnpCui) {
+        this.cnpCui = cnpCui;
+    }
+
+    public String getAdresa() {
+        return adresa;
+    }
+
+    public void setAdresa(String adresa) {
+        this.adresa = adresa;
+    }
+
+    public String getTelefon() {
+        return telefon;
+    }
+
+    public void setTelefon(String telefon) {
         this.telefon = telefon;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
         this.email = email;
-        this.dataInregistrare = dataInregistrare;
     }
 
-    public int getIdClient() { return idClient; }
-    public void setIdClient(int idClient) { this.idClient = idClient; }
+    public String getPrenume() {
+    return prenumeFirma;
+}
 
-    public String getNume() { return nume; }
-    public void setNume(String nume) { this.nume = nume; }
-
-    public String getPrenume() { return prenume; }
-    public void setPrenume(String prenume) { this.prenume = prenume; }
-
-    public String getCnpOrCui() { return cnpOrCui; }
-    public void setCnpOrCui(String cnpOrCui) { this.cnpOrCui = cnpOrCui; }
-
-    public String getTelefon() { return telefon; }
-    public void setTelefon(String telefon) { this.telefon = telefon; }
-
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
-
-    public LocalDate getDataInregistrare() { return dataInregistrare; }
-    public void setDataInregistrare(LocalDate dataInregistrare) { this.dataInregistrare = dataInregistrare; }
-
-    @Override
-    public String toString() {
-        return nume + " " + prenume + " (" + cnpOrCui + ")";
-    }
+public void setPrenume(String prenume) {
+    this.prenumeFirma = prenume;
+}
 }

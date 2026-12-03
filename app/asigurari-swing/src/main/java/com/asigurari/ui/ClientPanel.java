@@ -11,188 +11,156 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.awt.GridLayout;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ClientPanel extends JPanel {
 
     private final ClientDao clientDao = new ClientDao();
-    private final DefaultTableModel tableModel;
+    private final DefaultTableModel model;
     private final JTable table;
-    private List<Client> clientiCurente = new ArrayList<>();
+    private List<Client> clienti = new ArrayList<>();
 
-    private final JTextField txtNume = new JTextField();
-    private final JTextField txtPrenume = new JTextField();
-    private final JTextField txtCnpOrCui = new JTextField();
-    private final JTextField txtTelefon = new JTextField();
-    private final JTextField txtEmail = new JTextField();
+    private final JTextField txtCauta = new JTextField(18);
 
     public ClientPanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setLayout(new BorderLayout(8, 8));
+        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-        String[] coloane = {"ID", "Nume", "Prenume / Firmă", "CNP / CUI", "Telefon", "Email"};
-        tableModel = new DefaultTableModel(coloane, 0) {
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton btnCauta = new JButton("Caută");
+        JButton btnAdd = new JButton("Adaugă client");
+        JButton btnEdit = new JButton("Editează");
+        JButton btnDel = new JButton("Șterge");
+        JButton btnRefresh = new JButton("Reîncarcă");
+
+        btnCauta.addActionListener(e -> filtreaza());
+        btnAdd.addActionListener(e -> deschideFormular(null));
+        btnEdit.addActionListener(e -> editeazaSelectia());
+        btnDel.addActionListener(e -> stergeSelectia());
+        btnRefresh.addActionListener(e -> incarcaTot());
+
+        top.add(new JLabel("Nume / CNP-CUI / Email:"));
+        top.add(txtCauta);
+        top.add(btnCauta);
+        top.add(btnAdd);
+        top.add(btnEdit);
+        top.add(btnDel);
+        top.add(btnRefresh);
+        add(top, BorderLayout.NORTH);
+
+        model = new DefaultTableModel(
+                new String[]{"ID", "Nume", "Prenume / Firmă", "CNP / CUI", "Adresă", "Telefon", "Email"}, 0) {
             @Override
-            public boolean isCellEditable(int row, int column) {
+            public boolean isCellEditable(int r, int c) {
                 return false;
             }
         };
-        table = new JTable(tableModel);
+        table = new JTable(model);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setAutoCreateRowSorter(true);
         add(new JScrollPane(table), BorderLayout.CENTER);
 
-        JPanel bottomPanel = new JPanel(new BorderLayout(8, 8));
-
-        JPanel formPanel = new JPanel(new GridLayout(3, 4, 8, 6));
-        formPanel.setBorder(BorderFactory.createTitledBorder("Adaugă client nou"));
-
-        formPanel.add(new JLabel("Nume*:"));
-        formPanel.add(txtNume);
-        formPanel.add(new JLabel("Prenume / Firmă*:"));
-        formPanel.add(txtPrenume);
-
-        formPanel.add(new JLabel("CNP / CUI*:"));
-        formPanel.add(txtCnpOrCui);
-        formPanel.add(new JLabel("Telefon:"));
-        formPanel.add(txtTelefon);
-
-        formPanel.add(new JLabel("Email:"));
-        formPanel.add(txtEmail);
-        formPanel.add(new JLabel(""));
-        formPanel.add(new JLabel(""));
-
-        JPanel buttonsPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton btnSalveaza = new JButton("Salvează");
-        JButton btnReincarca = new JButton("Reîncarcă");
-        JButton btnSterge = new JButton("Șterge selectatul");
-
-        btnSalveaza.addActionListener(e -> salveazaClient());
-        btnReincarca.addActionListener(e -> incarcaClienti());
-        btnSterge.addActionListener(e -> stergeClientSelectat());
-
-        buttonsPanel.add(btnReincarca);
-        buttonsPanel.add(btnSterge);
-        buttonsPanel.add(btnSalveaza);
-
-        bottomPanel.add(formPanel, BorderLayout.CENTER);
-        bottomPanel.add(buttonsPanel, BorderLayout.SOUTH);
-
-        add(bottomPanel, BorderLayout.SOUTH);
-
-        incarcaClienti();
+        incarcaTot();
     }
 
-    private void incarcaClienti() {
-        try {
-            clientiCurente = clientDao.findAll();
-            tableModel.setRowCount(0);
+    private void incarcaTot() {
+        UiHelper.runAsync(this, clientDao::findAll, lista -> {
+            clienti = lista;
+            filtreaza();
+        }, null);
+    }
 
-            for (Client c : clientiCurente) {
-                tableModel.addRow(new Object[]{
-                        c.getIdClient(),
-                        c.getNume(),
-                        c.getPrenume(),
-                        c.getCnpOrCui(),
-                        c.getTelefon(),
-                        c.getEmail()
+    private void filtreaza() {
+        String q = txtCauta.getText().trim().toLowerCase();
+        model.setRowCount(0);
+        for (Client c : clienti) {
+            String linie = (nullToEmpty(c.getNume()) + " " + nullToEmpty(c.getPrenumeFirma()) + " "
+                    + nullToEmpty(c.getCnpCui()) + " " + nullToEmpty(c.getEmail())).toLowerCase();
+            if (q.isEmpty() || linie.contains(q)) {
+                model.addRow(new Object[]{
+                        c.getIdClient(), c.getNume(), c.getPrenumeFirma(),
+                        c.getCnpCui(), c.getAdresa(), c.getTelefon(), c.getEmail()
                 });
             }
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Eroare la încărcarea clienților: " + ex.getMessage(),
-                    "Eroare bază de date",
-                    JOptionPane.ERROR_MESSAGE
-            );
         }
     }
 
-    private void salveazaClient() {
-        String nume = txtNume.getText().trim();
-        String prenume = txtPrenume.getText().trim();
-        String cnpOrCui = txtCnpOrCui.getText().trim();
-        String telefon = txtTelefon.getText().trim();
-        String email = txtEmail.getText().trim();
-
-        if (nume.isEmpty() || prenume.isEmpty() || cnpOrCui.isEmpty()) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Completează câmpurile obligatorii: Nume, Prenume / Firmă și CNP / CUI.",
-                    "Validare",
-                    JOptionPane.WARNING_MESSAGE
-            );
-            return;
+    private Client getClientSelectat() {
+        int row = table.getSelectedRow();
+        if (row < 0) return null;
+        int id = (int) model.getValueAt(table.convertRowIndexToModel(row), 0);
+        for (Client c : clienti) {
+            if (c.getIdClient() == id) return c;
         }
-
-        Client client = new Client();
-        client.setNume(nume);
-        client.setPrenume(prenume);
-        client.setCnpOrCui(cnpOrCui);
-        client.setTelefon(telefon.isEmpty() ? null : telefon);
-        client.setEmail(email.isEmpty() ? null : email);
-
-        try {
-            clientDao.insert(client);
-            golesteFormular();
-            incarcaClienti();
-            JOptionPane.showMessageDialog(this, "Clientul a fost salvat.");
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Eroare la salvare: " + ex.getMessage(),
-                    "Eroare bază de date",
-                    JOptionPane.ERROR_MESSAGE
-            );
-        }
+        return null;
     }
 
-    private void stergeClientSelectat() {
-        int randSelectat = table.getSelectedRow();
-        if (randSelectat < 0 || randSelectat >= clientiCurente.size()) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Selectează un client din tabel.",
-                    "Atenție",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
+    private void editeazaSelectia() {
+        Client sel = getClientSelectat();
+        if (sel == null) {
+            JOptionPane.showMessageDialog(this, "Selectează un client din tabel.");
             return;
         }
+        deschideFormular(sel);
+    }
 
-        Client selectat = clientiCurente.get(randSelectat);
-        int confirmare = JOptionPane.showConfirmDialog(
-                this,
-                "Ștergi clientul " + selectat.getNume() + " " + selectat.getPrenume() + "?",
-                "Confirmare ștergere",
-                JOptionPane.YES_NO_OPTION
+    private void deschideFormular(Client existent) {
+        JTextField txtNume = new JTextField(existent != null ? nullToEmpty(existent.getNume()) : "");
+        JTextField txtPrenumeFirma = new JTextField(existent != null ? nullToEmpty(existent.getPrenumeFirma()) : "");
+        JTextField txtCnpCui = new JTextField(existent != null ? nullToEmpty(existent.getCnpCui()) : "");
+        JTextField txtAdresa = new JTextField(existent != null ? nullToEmpty(existent.getAdresa()) : "");
+        JTextField txtTel = new JTextField(existent != null ? nullToEmpty(existent.getTelefon()) : "");
+        JTextField txtEmail = new JTextField(existent != null ? nullToEmpty(existent.getEmail()) : "");
+
+        boolean ok = UiHelper.showFormDialog(this,
+                existent == null ? "Adaugă client" : "Editează client",
+                "Nume*:", txtNume,
+                "Prenume / Firmă:", txtPrenumeFirma,
+                "CNP / CUI*:", txtCnpCui,
+                "Adresă:", txtAdresa,
+                "Telefon:", txtTel,
+                "Email:", txtEmail
         );
+        if (!ok) return;
 
-        if (confirmare != JOptionPane.YES_OPTION) {
+        Client c = existent != null ? existent : new Client();
+        c.setNume(txtNume.getText().trim());
+        c.setPrenumeFirma(txtPrenumeFirma.getText().trim());
+        c.setCnpCui(txtCnpCui.getText().trim());
+        c.setAdresa(txtAdresa.getText().trim());
+        c.setTelefon(txtTel.getText().trim());
+        c.setEmail(txtEmail.getText().trim());
+
+        if (c.getNume().isEmpty() || c.getCnpCui().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Completează Nume și CNP / CUI.");
             return;
         }
 
-        try {
-            clientDao.deleteById(selectat.getIdClient());
-            incarcaClienti();
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Nu s-a putut șterge clientul: " + ex.getMessage(),
-                    "Eroare la ștergere",
-                    JOptionPane.ERROR_MESSAGE
-            );
-        }
+        UiHelper.runAsync(this, () -> {
+            if (existent == null) clientDao.insert(c);
+            else clientDao.update(c);
+            return null;
+        }, v -> incarcaTot(), null);
     }
 
-    private void golesteFormular() {
-        txtNume.setText("");
-        txtPrenume.setText("");
-        txtCnpOrCui.setText("");
-        txtTelefon.setText("");
-        txtEmail.setText("");
+    private void stergeSelectia() {
+        Client sel = getClientSelectat();
+        if (sel == null) {
+            JOptionPane.showMessageDialog(this, "Selectează un client din tabel.");
+            return;
+        }
+        if (JOptionPane.showConfirmDialog(this, "Ștergi clientul " + sel.getNume() + "?",
+                "Confirmare", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+
+        UiHelper.runAsync(this, () -> clientDao.deleteById(sel.getIdClient()), v -> incarcaTot(), null);
+    }
+
+    private String nullToEmpty(String s) {
+        return s == null ? "" : s;
     }
 }
