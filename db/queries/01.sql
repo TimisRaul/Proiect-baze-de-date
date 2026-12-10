@@ -1,1 +1,0 @@
-SELECT * FROM CLIENT WHERE Adresa LIKE '%Cluj-Napoca%';

@@ -15,36 +15,54 @@ import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ClientPanel extends JPanel {
+
+    private static final String SEARCH_HINT = "Nume, CNP/CUI sau Email";
 
     private final ClientDao clientDao = new ClientDao();
     private final DefaultTableModel model;
     private final JTable table;
     private List<Client> clienti = new ArrayList<>();
 
-    private final JTextField txtCauta = new JTextField(18);
+    private final JTextField txtCauta = new JTextField();
 
     public ClientPanel() {
         setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        setBackground(ModernTheme.BG_APP);
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        top.setOpaque(false);
+
+        JLabel lblCauta = new JLabel("Caută:");
+        lblCauta.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblCauta.setForeground(ModernTheme.TEXT_PRIMARY);
+        ModernTheme.styleSearchField(txtCauta, SEARCH_HINT);
+
         JButton btnCauta = new JButton("Caută");
         JButton btnAdd = new JButton("Adaugă client");
         JButton btnEdit = new JButton("Editează");
         JButton btnDel = new JButton("Șterge");
         JButton btnRefresh = new JButton("Reîncarcă");
 
+        ModernTheme.styleSecondaryButton(btnCauta);
+        ModernTheme.stylePrimaryButton(btnAdd);
+        ModernTheme.styleSecondaryButton(btnEdit);
+        ModernTheme.styleSecondaryButton(btnDel);
+        ModernTheme.styleSecondaryButton(btnRefresh);
+
         btnCauta.addActionListener(e -> filtreaza());
+        txtCauta.addActionListener(e -> filtreaza());
         btnAdd.addActionListener(e -> deschideFormular(null));
         btnEdit.addActionListener(e -> editeazaSelectia());
         btnDel.addActionListener(e -> stergeSelectia());
         btnRefresh.addActionListener(e -> incarcaTot());
 
-        top.add(new JLabel("Nume / CNP-CUI / Email:"));
+        top.add(lblCauta);
         top.add(txtCauta);
         top.add(btnCauta);
         top.add(btnAdd);
@@ -63,8 +81,9 @@ public class ClientPanel extends JPanel {
         table = new JTable(model);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        ModernTheme.styleTable(table);
 
+        add(new JScrollPane(table), BorderLayout.CENTER);
         incarcaTot();
     }
 
@@ -75,8 +94,15 @@ public class ClientPanel extends JPanel {
         }, null);
     }
 
+    private String getSearchText() {
+        if (ModernTheme.TEXT_MUTED.equals(txtCauta.getForeground())) {
+            return "";
+        }
+        return txtCauta.getText().trim().toLowerCase();
+    }
+
     private void filtreaza() {
-        String q = txtCauta.getText().trim().toLowerCase();
+        String q = getSearchText();
         model.setRowCount(0);
         for (Client c : clienti) {
             String linie = (nullToEmpty(c.getNume()) + " " + nullToEmpty(c.getPrenumeFirma()) + " "
@@ -93,7 +119,8 @@ public class ClientPanel extends JPanel {
     private Client getClientSelectat() {
         int row = table.getSelectedRow();
         if (row < 0) return null;
-        int id = (int) model.getValueAt(table.convertRowIndexToModel(row), 0);
+        Object val = model.getValueAt(table.convertRowIndexToModel(row), 0);
+        if (!(val instanceof Integer id)) return null;
         for (Client c : clienti) {
             if (c.getIdClient() == id) return c;
         }

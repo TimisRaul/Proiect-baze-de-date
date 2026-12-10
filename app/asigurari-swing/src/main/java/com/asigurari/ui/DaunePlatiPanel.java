@@ -19,16 +19,16 @@ import javax.swing.JSplitPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
+import java.awt.Font;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 public class DaunePlatiPanel extends JPanel {
 
@@ -55,23 +55,28 @@ public class DaunePlatiPanel extends JPanel {
 
     public DaunePlatiPanel() {
         setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        setBackground(ModernTheme.BG_APP);
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         // --- Dosare de daună ---
         JPanel panelDaune = new JPanel(new BorderLayout(6, 6));
-        panelDaune.setBorder(BorderFactory.createTitledBorder("Dosare de daună"));
+        panelDaune.setBackground(ModernTheme.BG_APP);
+        panelDaune.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(ModernTheme.ACCENT_SOFT, 1, true),
+                "Dosare de daună",
+                TitledBorder.LEFT,
+                TitledBorder.TOP,
+                new Font("Segoe UI", Font.BOLD, 12),
+                ModernTheme.TEXT_PRIMARY
+        ));
 
-        JPanel barDaune = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JButton btnAddDauna = new JButton("Adaugă daună");
         JButton btnEditDauna = new JButton("Editează");
         JButton btnDelDauna = new JButton("Șterge");
         btnAddDauna.addActionListener(e -> deschideFormularDauna(null));
         btnEditDauna.addActionListener(e -> editeazaDauna());
         btnDelDauna.addActionListener(e -> stergeDauna());
-        barDaune.add(btnAddDauna);
-        barDaune.add(btnEditDauna);
-        barDaune.add(btnDelDauna);
-        panelDaune.add(barDaune, BorderLayout.NORTH);
+        panelDaune.add(ModernTheme.createToolbar(btnAddDauna, btnEditDauna, btnDelDauna), BorderLayout.NORTH);
 
         dauneModel = new DefaultTableModel(
                 new String[]{"ID", "Poliță", "Expert", "Eveniment", "Descriere", "Solicitat", "Aprobat", "Stadiu"}, 0) {
@@ -83,23 +88,28 @@ public class DaunePlatiPanel extends JPanel {
         tblDaune = new JTable(dauneModel);
         tblDaune.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tblDaune.setAutoCreateRowSorter(true);
+        ModernTheme.styleTable(tblDaune);
         panelDaune.add(new JScrollPane(tblDaune), BorderLayout.CENTER);
 
         // --- Plăți ---
         JPanel panelPlati = new JPanel(new BorderLayout(6, 6));
-        panelPlati.setBorder(BorderFactory.createTitledBorder("Plăți"));
+        panelPlati.setBackground(ModernTheme.BG_APP);
+        panelPlati.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(ModernTheme.ACCENT_SOFT, 1, true),
+                "Plăți",
+                TitledBorder.LEFT,
+                TitledBorder.TOP,
+                new Font("Segoe UI", Font.BOLD, 12),
+                ModernTheme.TEXT_PRIMARY
+        ));
 
-        JPanel barPlati = new JPanel(new FlowLayout(FlowLayout.LEFT));
         JButton btnAddPlata = new JButton("Adaugă plată");
         JButton btnDelPlata = new JButton("Șterge");
         JButton btnRefresh = new JButton("Reîncarcă tot");
         btnAddPlata.addActionListener(e -> deschideFormularPlata());
         btnDelPlata.addActionListener(e -> stergePlata());
         btnRefresh.addActionListener(e -> incarcaTot());
-        barPlati.add(btnAddPlata);
-        barPlati.add(btnDelPlata);
-        barPlati.add(btnRefresh);
-        panelPlati.add(barPlati, BorderLayout.NORTH);
+        panelPlati.add(ModernTheme.createToolbar(btnAddPlata, btnDelPlata, btnRefresh), BorderLayout.NORTH);
 
         platiModel = new DefaultTableModel(
                 new String[]{"ID", "Poliță", "ID Daună", "Metodă", "Data", "Sumă", "Tip", "Referință"}, 0) {
@@ -111,9 +121,12 @@ public class DaunePlatiPanel extends JPanel {
         tblPlati = new JTable(platiModel);
         tblPlati.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tblPlati.setAutoCreateRowSorter(true);
+        ModernTheme.styleTable(tblPlati);
         panelPlati.add(new JScrollPane(tblPlati), BorderLayout.CENTER);
 
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, panelDaune, panelPlati);
+        split.setBackground(ModernTheme.BG_APP);
+        split.setBorder(null);
         split.setResizeWeight(0.5);
         add(split, BorderLayout.CENTER);
 
@@ -125,9 +138,12 @@ public class DaunePlatiPanel extends JPanel {
             mapPolite.clear();
             mapExperti.clear();
             mapMetode.clear();
-            politaDao.findAll().forEach(p -> mapPolite.put(p.getIdPolita(), p.getNrPolita()));
-            expertDao.findAll().forEach(ex -> mapExperti.put(ex.getIdExpert(), ex.getNume() + " " + ex.getPrenume()));
-            metodaDao.findAll().forEach(m -> mapMetode.put(m.getIdMetoda(), m.getDenumire()));
+            politaDao.findAll().forEach(p -> mapPolite.put(p.getIdPolita(), nullToEmpty(p.getNrPolita())));
+            expertDao.findAll().forEach(ex -> {
+                String nume = (nullToEmpty(ex.getNume()) + " " + nullToEmpty(ex.getPrenume())).trim();
+                mapExperti.put(ex.getIdExpert(), nume.isEmpty() ? "Expert #" + ex.getIdExpert() : nume);
+            });
+            metodaDao.findAll().forEach(m -> mapMetode.put(m.getIdMetoda(), nullToEmpty(m.getDenumire())));
             daune = daunaDao.findAll();
             plati = plataDao.findAll();
             return null;
@@ -149,10 +165,10 @@ public class DaunePlatiPanel extends JPanel {
                     mapPolite.getOrDefault(d.getIdPolita(), "#" + d.getIdPolita()),
                     expLabel,
                     d.getDataEveniment(),
-                    d.getDescriere(),
+                    nullToEmpty(d.getDescriere()),
                     d.getSumaSolicitata(),
                     d.getSumaAprobata(),
-                    d.getStadiu()
+                    nullToEmpty(d.getStadiu())
             });
         }
     }
@@ -168,8 +184,8 @@ public class DaunePlatiPanel extends JPanel {
                     mapMetode.getOrDefault(p.getIdMetoda(), "#" + p.getIdMetoda()),
                     p.getDataPlatii(),
                     p.getSuma(),
-                    p.getTipPlata(),
-                    p.getReferintaBancara() == null ? "" : p.getReferintaBancara()
+                    nullToEmpty(p.getTipPlata()),
+                    p.getReferintaBancara() == null ? "" : p.getReferintaBancara().trim()
             });
         }
     }
@@ -177,14 +193,16 @@ public class DaunePlatiPanel extends JPanel {
     private DosarDauna getDaunaSelectata() {
         int row = tblDaune.getSelectedRow();
         if (row < 0) return null;
-        int id = (int) dauneModel.getValueAt(tblDaune.convertRowIndexToModel(row), 0);
+        Object val = dauneModel.getValueAt(tblDaune.convertRowIndexToModel(row), 0);
+        if (!(val instanceof Integer id)) return null;
         return daune.stream().filter(d -> d.getIdDauna() == id).findFirst().orElse(null);
     }
 
     private Plata getPlataSelectata() {
         int row = tblPlati.getSelectedRow();
         if (row < 0) return null;
-        int id = (int) platiModel.getValueAt(tblPlati.convertRowIndexToModel(row), 0);
+        Object val = platiModel.getValueAt(tblPlati.convertRowIndexToModel(row), 0);
+        if (!(val instanceof Integer id)) return null;
         return plati.stream().filter(p -> p.getIdPlata() == id).findFirst().orElse(null);
     }
 
@@ -201,11 +219,15 @@ public class DaunePlatiPanel extends JPanel {
         JComboBox<ComboItem> cmbPolita = new JComboBox<>();
         JComboBox<ComboItem> cmbExpert = new JComboBox<>();
         cmbExpert.addItem(new ComboItem(null, "-- Nealocat --"));
-        JTextField txtEveniment = new JTextField(existenta != null ? existenta.getDataEveniment().toString() : LocalDate.now().toString());
-        JTextField txtInreg = new JTextField(existenta != null ? existenta.getDataInregistrare().toString() : LocalDate.now().toString());
-        JTextField txtSolicitat = new JTextField(existenta != null ? existenta.getSumaSolicitata().toPlainString() : "");
-        JTextField txtAprobat = new JTextField(existenta != null && existenta.getSumaAprobata() != null ? existenta.getSumaAprobata().toPlainString() : "");
-        JTextField txtDescriere = new JTextField(existenta != null ? existenta.getDescriere() : "");
+        JTextField txtEveniment = new JTextField(existenta != null && existenta.getDataEveniment() != null
+                ? existenta.getDataEveniment().toString() : LocalDate.now().toString());
+        JTextField txtInreg = new JTextField(existenta != null && existenta.getDataInregistrare() != null
+                ? existenta.getDataInregistrare().toString() : LocalDate.now().toString());
+        JTextField txtSolicitat = new JTextField(existenta != null && existenta.getSumaSolicitata() != null
+                ? existenta.getSumaSolicitata().toPlainString() : "");
+        JTextField txtAprobat = new JTextField(existenta != null && existenta.getSumaAprobata() != null
+                ? existenta.getSumaAprobata().toPlainString() : "");
+        JTextField txtDescriere = new JTextField(existenta != null ? nullToEmpty(existenta.getDescriere()) : "");
         JComboBox<String> cmbStadiu = new JComboBox<>(STADII);
 
         mapPolite.forEach((id, nr) -> cmbPolita.addItem(new ComboItem(id, nr)));
@@ -230,10 +252,17 @@ public class DaunePlatiPanel extends JPanel {
         );
         if (!ok) return;
 
+        ComboItem selPolita = (ComboItem) cmbPolita.getSelectedItem();
+        ComboItem selExpert = (ComboItem) cmbExpert.getSelectedItem();
+        if (selPolita == null || selPolita.id() == null) {
+            JOptionPane.showMessageDialog(this, "Selectează o poliță.");
+            return;
+        }
+
         try {
             DosarDauna d = existenta != null ? existenta : new DosarDauna();
-            d.setIdPolita(((ComboItem) cmbPolita.getSelectedItem()).id());
-            d.setIdExpert(((ComboItem) cmbExpert.getSelectedItem()).id());
+            d.setIdPolita(selPolita.id());
+            d.setIdExpert(selExpert != null ? selExpert.id() : null);
             d.setDataEveniment(LocalDate.parse(txtEveniment.getText().trim()));
             d.setDataInregistrare(LocalDate.parse(txtInreg.getText().trim()));
             d.setSumaSolicitata(new BigDecimal(txtSolicitat.getText().trim().replace(',', '.')));
@@ -294,11 +323,19 @@ public class DaunePlatiPanel extends JPanel {
         );
         if (!ok) return;
 
+        ComboItem selPolita = (ComboItem) cmbPolita.getSelectedItem();
+        ComboItem selDauna = (ComboItem) cmbDauna.getSelectedItem();
+        ComboItem selMetoda = (ComboItem) cmbMetoda.getSelectedItem();
+        if (selPolita == null || selMetoda == null || selPolita.id() == null || selMetoda.id() == null) {
+            JOptionPane.showMessageDialog(this, "Selectează polița și metoda de plată.");
+            return;
+        }
+
         try {
             Plata p = new Plata();
-            p.setIdPolita(((ComboItem) cmbPolita.getSelectedItem()).id());
-            p.setIdDauna(((ComboItem) cmbDauna.getSelectedItem()).id());
-            p.setIdMetoda(((ComboItem) cmbMetoda.getSelectedItem()).id());
+            p.setIdPolita(selPolita.id());
+            p.setIdDauna(selDauna != null ? selDauna.id() : null);
+            p.setIdMetoda(selMetoda.id());
             p.setTipPlata((String) cmbTip.getSelectedItem());
             p.setDataPlatii(LocalDate.parse(txtData.getText().trim()));
             p.setSuma(new BigDecimal(txtSuma.getText().trim().replace(',', '.')));
@@ -329,5 +366,9 @@ public class DaunePlatiPanel extends JPanel {
                 "Confirmare", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
 
         UiHelper.runAsync(this, () -> plataDao.deleteById(sel.getIdPlata()), v -> incarcaTot(), null);
+    }
+
+    private String nullToEmpty(String s) {
+        return s == null ? "" : s.trim();
     }
 }

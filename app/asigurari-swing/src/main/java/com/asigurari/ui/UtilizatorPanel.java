@@ -24,7 +24,9 @@ import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -33,6 +35,7 @@ import java.util.Map;
 public class UtilizatorPanel extends JPanel {
 
     private static final String[] ROLURI = {"ADMIN", "AGENT", "EXPERT", "CLIENT"};
+    private static final String SEARCH_HINT = "Username sau Rol";
 
     private final UtilizatorDao utilizatorDao = new UtilizatorDao();
     private final ClientDao clientDao = new ClientDao();
@@ -47,13 +50,22 @@ public class UtilizatorPanel extends JPanel {
     private final Map<Integer, String> mapAgenti = new HashMap<>();
     private final Map<Integer, String> mapExperti = new HashMap<>();
 
-    private final JTextField txtCauta = new JTextField(16);
+    private final JTextField txtCauta = new JTextField();
 
     public UtilizatorPanel() {
         setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        setBackground(ModernTheme.BG_APP);
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        top.setOpaque(false);
+
+        JLabel lblCauta = new JLabel("Filtrează:");
+        lblCauta.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblCauta.setForeground(ModernTheme.TEXT_PRIMARY);
+        ModernTheme.styleSearchField(txtCauta, SEARCH_HINT);
+        txtCauta.setPreferredSize(new Dimension(180, 32));
+
         JButton btnCauta = new JButton("Filtrează");
         JButton btnAdd = new JButton("Adaugă utilizator");
         JButton btnEdit = new JButton("Editează");
@@ -61,14 +73,22 @@ public class UtilizatorPanel extends JPanel {
         JButton btnDel = new JButton("Șterge");
         JButton btnRefresh = new JButton("Reîncarcă");
 
+        ModernTheme.styleSecondaryButton(btnCauta);
+        ModernTheme.stylePrimaryButton(btnAdd);
+        ModernTheme.styleSecondaryButton(btnEdit);
+        ModernTheme.styleSecondaryButton(btnParola);
+        ModernTheme.styleSecondaryButton(btnDel);
+        ModernTheme.styleSecondaryButton(btnRefresh);
+
         btnCauta.addActionListener(e -> filtreaza());
+        txtCauta.addActionListener(e -> filtreaza());
         btnAdd.addActionListener(e -> deschideFormular(null));
         btnEdit.addActionListener(e -> editeazaSelectia());
         btnParola.addActionListener(e -> reseteazaParola());
         btnDel.addActionListener(e -> stergeSelectia());
         btnRefresh.addActionListener(e -> incarcaTot());
 
-        top.add(new JLabel("Username / Rol:"));
+        top.add(lblCauta);
         top.add(txtCauta);
         top.add(btnCauta);
         top.add(btnAdd);
@@ -88,8 +108,9 @@ public class UtilizatorPanel extends JPanel {
         table = new JTable(model);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        ModernTheme.styleTable(table);
 
+        add(new JScrollPane(table), BorderLayout.CENTER);
         incarcaTot();
     }
 
@@ -100,13 +121,16 @@ public class UtilizatorPanel extends JPanel {
             mapExperti.clear();
 
             for (Client c : clientDao.findAll()) {
-                mapClienti.put(c.getIdClient(), c.getNume() + " " + c.getPrenume());
+                String nume = (nullToEmpty(c.getNume()) + " " + nullToEmpty(c.getPrenumeFirma())).trim();
+                mapClienti.put(c.getIdClient(), nume.isEmpty() ? "Client #" + c.getIdClient() : nume);
             }
             for (Agent a : agentDao.findAll()) {
-                mapAgenti.put(a.getIdAgent(), a.getNume() + " " + a.getPrenume());
+                String nume = (nullToEmpty(a.getNume()) + " " + nullToEmpty(a.getPrenume())).trim();
+                mapAgenti.put(a.getIdAgent(), nume.isEmpty() ? "Agent #" + a.getIdAgent() : nume);
             }
             for (Expert ex : expertDao.findAll()) {
-                mapExperti.put(ex.getIdExpert(), ex.getNume() + " " + ex.getPrenume());
+                String nume = (nullToEmpty(ex.getNume()) + " " + nullToEmpty(ex.getPrenume())).trim();
+                mapExperti.put(ex.getIdExpert(), nume.isEmpty() ? "Expert #" + ex.getIdExpert() : nume);
             }
             return utilizatorDao.findAll();
         }, lista -> {
@@ -115,16 +139,23 @@ public class UtilizatorPanel extends JPanel {
         }, null);
     }
 
+    private String getSearchText() {
+        if (ModernTheme.TEXT_MUTED.equals(txtCauta.getForeground())) {
+            return "";
+        }
+        return txtCauta.getText().trim().toLowerCase();
+    }
+
     private void filtreaza() {
-        String q = txtCauta.getText().trim().toLowerCase();
+        String q = getSearchText();
         model.setRowCount(0);
         for (Utilizator u : utilizatori) {
-            String linie = (u.getUsername() + " " + u.getRol()).toLowerCase();
+            String linie = (nullToEmpty(u.getUsername()) + " " + nullToEmpty(u.getRol())).toLowerCase();
             if (q.isEmpty() || linie.contains(q)) {
                 model.addRow(new Object[]{
                         u.getIdUtilizator(),
-                        u.getUsername(),
-                        u.getRol(),
+                        nullToEmpty(u.getUsername()),
+                        nullToEmpty(u.getRol()),
                         formatAsociere(u.getIdClient(), mapClienti),
                         formatAsociere(u.getIdAgent(), mapAgenti),
                         formatAsociere(u.getIdExpert(), mapExperti),
@@ -142,7 +173,8 @@ public class UtilizatorPanel extends JPanel {
     private Utilizator getUtilizatorSelectat() {
         int row = table.getSelectedRow();
         if (row < 0) return null;
-        int id = (int) model.getValueAt(table.convertRowIndexToModel(row), 0);
+        Object val = model.getValueAt(table.convertRowIndexToModel(row), 0);
+        if (!(val instanceof Integer id)) return null;
         for (Utilizator u : utilizatori) {
             if (u.getIdUtilizator() == id) return u;
         }
@@ -159,7 +191,7 @@ public class UtilizatorPanel extends JPanel {
     }
 
     private void deschideFormular(Utilizator existent) {
-        JTextField txtUser = new JTextField(existent != null ? existent.getUsername() : "");
+        JTextField txtUser = new JTextField(existent != null ? nullToEmpty(existent.getUsername()) : "");
         JPasswordField txtPass = new JPasswordField();
         JComboBox<String> cmbRol = new JComboBox<>(ROLURI);
         JComboBox<ComboItem> cmbClient = new JComboBox<>();
@@ -209,12 +241,16 @@ public class UtilizatorPanel extends JPanel {
             return;
         }
 
+        ComboItem selClient = (ComboItem) cmbClient.getSelectedItem();
+        ComboItem selAgent = (ComboItem) cmbAgent.getSelectedItem();
+        ComboItem selExpert = (ComboItem) cmbExpert.getSelectedItem();
+
         Utilizator u = existent != null ? existent : new Utilizator();
         u.setUsername(username);
         u.setRol((String) cmbRol.getSelectedItem());
-        u.setIdClient(((ComboItem) cmbClient.getSelectedItem()).id());
-        u.setIdAgent(((ComboItem) cmbAgent.getSelectedItem()).id());
-        u.setIdExpert(((ComboItem) cmbExpert.getSelectedItem()).id());
+        u.setIdClient(selClient != null ? selClient.id() : null);
+        u.setIdAgent(selAgent != null ? selAgent.id() : null);
+        u.setIdExpert(selExpert != null ? selExpert.id() : null);
         u.setActiv(chkActiv.isSelected());
 
         UiHelper.runAsync(this, () -> {
@@ -254,5 +290,9 @@ public class UtilizatorPanel extends JPanel {
                 "Confirmare", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
 
         UiHelper.runAsync(this, () -> utilizatorDao.deleteById(sel.getIdUtilizator()), v -> incarcaTot(), null);
+    }
+
+    private String nullToEmpty(String s) {
+        return s == null ? "" : s.trim();
     }
 }

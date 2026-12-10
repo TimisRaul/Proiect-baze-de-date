@@ -25,6 +25,8 @@ import java.util.Optional;
 
 public class LoginFrame extends JFrame {
 
+    private static final String USER_PLACEHOLDER = "ex. admin1, agent1, client1";
+
     private final UtilizatorDao utilizatorDao = new UtilizatorDao();
     private final JTextField txtUsername = new JTextField();
     private final JPasswordField txtParola = new JPasswordField();
@@ -72,7 +74,7 @@ public class LoginFrame extends JFrame {
         txtUsername.setPreferredSize(new Dimension(300, 36));
         txtUsername.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         txtUsername.setAlignmentX(Component.LEFT_ALIGNMENT);
-        ModernTheme.styleSearchField(txtUsername, "ex. admin1, agent1, client1");
+        ModernTheme.styleSearchField(txtUsername, USER_PLACEHOLDER);
 
         JLabel lblPass = new JLabel("Parolă");
         lblPass.setFont(new Font("Segoe UI", Font.BOLD, 12));
@@ -122,7 +124,9 @@ public class LoginFrame extends JFrame {
     }
 
     private void incearcaLogin() {
-        String user = txtUsername.getText().trim();
+        String user = ModernTheme.TEXT_MUTED.equals(txtUsername.getForeground())
+                ? ""
+                : txtUsername.getText().trim();
         char[] passChars = txtParola.getPassword();
         String pass = new String(passChars);
 
